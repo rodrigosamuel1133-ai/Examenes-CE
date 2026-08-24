@@ -321,7 +321,7 @@ const TXT = {
     disclaimer: "Importante: escriba su nombre y apellido exactamente como aparecen en su Número de Seguro Social (SSN), para evitar cualquier inconsistencia en su certificado y registros oficiales. JoseTaxes.com no se hace responsable por información ingresada de forma incorrecta o incompleta.",
     btnStart: "Comenzar Examen →",
     verifying: "Verificando...",
-    infoSingle: (mins,n)=>`<strong>Por favor lea cuidadosamente antes de comenzar:</strong><br>• Tiene <strong>UN SOLO intento</strong>. Una vez que el examen comienza, no se puede reiniciar ni volver a tomar.<br>• El <strong>cronómetro de ${mins} minutos comienza inmediatamente</strong> al hacer clic en Comenzar y <strong>cuenta regresivamente sin interrupción</strong>. <strong>No se pausa ni se detiene</strong> si sale de la página, cambia de pestaña, cierra el navegador, o permanece inactivo.<br>• <strong>${n} preguntas</strong> presentadas en orden aleatorio &nbsp;·&nbsp; se requiere <strong>70%</strong> para aprobar.<br>• Una vez enviado, sus respuestas no se pueden cambiar. No está permitido copiar ni imprimir el examen.`,
+    infoSingle: (mins,n)=>`<strong>Por favor lea cuidadosamente antes de comenzar:</strong><br>• Tiene un <strong>máximo de 2 intentos</strong> para este examen.<br>• El <strong>cronómetro de ${mins} minutos comienza inmediatamente</strong> al hacer clic en Comenzar y <strong>cuenta regresivamente sin interrupción</strong>. <strong>No se pausa ni se detiene</strong> si sale de la página, cambia de pestaña, cierra el navegador, o permanece inactivo.<br>• <strong>${n} preguntas</strong> presentadas en orden aleatorio &nbsp;·&nbsp; se requiere <strong>70%</strong> para aprobar.<br>• Una vez enviado, sus respuestas no se pueden cambiar. No está permitido copiar ni imprimir el examen.`,
     infoUntilPass: (mins,n)=>`<strong>Por favor lea cuidadosamente antes de comenzar:</strong><br>• Si no aprueba, puede volver a intentarlo recargando la página.<br>• El <strong>cronómetro de ${mins} minutos comienza inmediatamente</strong> al hacer clic en Comenzar y <strong>cuenta regresivamente sin interrupción</strong>.<br>• <strong>${n} preguntas</strong> presentadas en orden aleatorio &nbsp;·&nbsp; se requiere <strong>70%</strong> para aprobar.<br>• Una vez enviado, sus respuestas no se pueden cambiar. No está permitido copiar ni imprimir el examen.`,
     examMeta: (name,ptin)=>`Alumno: <strong>${name}</strong> &nbsp;·&nbsp; PTIN: <strong>${ptin}</strong>`,
     unansweredAllDone: "✓ Todas las preguntas respondidas. ¡Listo para enviar!",
@@ -354,8 +354,11 @@ const TXT = {
     generatingCert: "Generando...",
     btnRetry: "Intentar de Nuevo",
     lockedTitle: "Examen Ya Completado",
-    lockedMsgSingle: "Nuestros registros muestran que esta cuenta de Thinkific ya completó este examen. Solo se permite un intento por cuenta, por lo que el examen no se puede volver a tomar.",
+    lockedMsgSingle: "Nuestros registros muestran que esta cuenta de Thinkific ya usó los 2 intentos permitidos para este examen. No se puede volver a tomar.",
     lockedMsgPassed: "Nuestros registros muestran que esta cuenta de Thinkific ya aprobó este examen. El examen no se puede volver a tomar.",
+    lastAttemptTitle: "Este es tu último intento",
+    lastAttemptBody: "Este examen permite un máximo de 2 intentos. Ya usaste tu primer intento, por lo que este será tu ÚLTIMO intento permitido. Si no apruebas, no podrás volver a tomar el examen.",
+    lastAttemptConfirm: "Entendido, comenzar",
     certCertifyThat: "THIS IS TO CERTIFY THAT",
     certTitleText: "Certificate of Completion",
     certAwardedTo: "HAS BEEN AWARDED TO",
@@ -381,7 +384,7 @@ const TXT = {
     disclaimer: "Important: enter your first and last name exactly as they appear on your Social Security Number (SSN), to avoid any inconsistency on your certificate and official records. JoseTaxes.com is not responsible for information entered incorrectly or incompletely.",
     btnStart: "Start Exam →",
     verifying: "Verifying...",
-    infoSingle: (mins,n)=>`<strong>Please read carefully before starting:</strong><br>• You have <strong>ONE attempt only</strong>. Once the exam starts, it cannot be restarted or retaken.<br>• The <strong>${mins}-minute timer starts immediately</strong> when you click Start and <strong>counts down without interruption</strong>. It <strong>does not pause</strong> if you leave the page, switch tabs, close the browser, or remain idle.<br>• <strong>${n} questions</strong> presented in random order &nbsp;·&nbsp; <strong>70%</strong> required to pass.<br>• Once submitted, your answers cannot be changed. Copying or printing the exam is not permitted.`,
+    infoSingle: (mins,n)=>`<strong>Please read carefully before starting:</strong><br>• You have a <strong>maximum of 2 attempts</strong> for this exam.<br>• The <strong>${mins}-minute timer starts immediately</strong> when you click Start and <strong>counts down without interruption</strong>. It <strong>does not pause</strong> if you leave the page, switch tabs, close the browser, or remain idle.<br>• <strong>${n} questions</strong> presented in random order &nbsp;·&nbsp; <strong>70%</strong> required to pass.<br>• Once submitted, your answers cannot be changed. Copying or printing the exam is not permitted.`,
     infoUntilPass: (mins,n)=>`<strong>Please read carefully before starting:</strong><br>• If you don't pass, you can try again by reloading the page.<br>• The <strong>${mins}-minute timer starts immediately</strong> when you click Start and <strong>counts down without interruption</strong>.<br>• <strong>${n} questions</strong> presented in random order &nbsp;·&nbsp; <strong>70%</strong> required to pass.<br>• Once submitted, your answers cannot be changed. Copying or printing the exam is not permitted.`,
     examMeta: (name,ptin)=>`Student: <strong>${name}</strong> &nbsp;·&nbsp; PTIN: <strong>${ptin}</strong>`,
     unansweredAllDone: "✓ All questions answered. Ready to submit!",
@@ -414,8 +417,11 @@ const TXT = {
     generatingCert: "Generating...",
     btnRetry: "Try Again",
     lockedTitle: "Exam Already Completed",
-    lockedMsgSingle: "Our records show this Thinkific account already completed this exam. Only one attempt is allowed per account, so the exam cannot be retaken.",
+    lockedMsgSingle: "Our records show this Thinkific account already used the 2 attempts allowed for this exam. It cannot be retaken.",
     lockedMsgPassed: "Our records show this Thinkific account already passed this exam. The exam cannot be retaken.",
+    lastAttemptTitle: "This is your last attempt",
+    lastAttemptBody: "This exam allows a maximum of 2 attempts. You already used your first attempt, so this will be your LAST allowed attempt. If you don't pass, you won't be able to retake the exam.",
+    lastAttemptConfirm: "Understood, start",
     certCertifyThat: "THIS IS TO CERTIFY THAT",
     certTitleText: "Certificate of Completion",
     certAwardedTo: "HAS BEEN AWARDED TO",
@@ -433,6 +439,7 @@ const TXT = {
 //  CONFIGURACIÓN GLOBAL
 // ══════════════════════════════════════════════════════
 const PASS_THRESHOLD = 70; // fijo para todos los cursos
+const MAX_ATTEMPTS_SINGLE = 2; // AFTR (política "single"): máximo de intentos permitidos
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxG70BUitg0kJqqygtCiDUi6DGGhumZ70ikAYSROMdH-idVAkCVShLjSUXKMiyw369M/exec";
 
 const INSTRUCTOR_INFO = {
@@ -622,21 +629,16 @@ window.addEventListener('DOMContentLoaded', async ()=>{
     if(s && !s.submitted){ resumeSession(s); return; }
   }
 
-  // AFTR (single): un intento ya usado (apruebe o repruebe) bloquea localmente
-  if(course.esSingle){
-    const existingLocal = loadSession(studentEmail);
-    if(existingLocal && existingLocal.submitted){ showLocked(); return; }
-  }
-
-  // Verificar contra la planilla si esta cuenta ya tiene un resultado registrado.
-  // Aplica a TODOS los cursos: para "single" cualquier intento (pase o no) se
-  // guarda en Respuestas; para "until_pass" solo se guarda cuando aprueba
-  // (ver 4.3 de ARQUITECTURA.md), así que "completed" aquí siempre significa
-  // que el alumno ya aprobó y no debe poder tomar el examen de nuevo.
+  // Verificar contra la planilla cuántos intentos ya tiene esta cuenta.
+  // Para "single" (AFTR): permitido hasta MAX_ATTEMPTS_SINGLE intentos (pase o no,
+  // cada intento se guarda en Respuestas — ver 4.3 de ARQUITECTURA.md).
+  // Para "until_pass": solo se guarda un resultado cuando aprueba, así que
+  // cualquier registro existente (attempts >= 1) significa que ya aprobó.
+  const maxAttempts = course.esSingle ? MAX_ATTEMPTS_SINGLE : 1;
   try{
     const res = await fetch(`${GOOGLE_SCRIPT_URL}?checkEmail=${encodeURIComponent(studentEmail)}&programNumber=${encodeURIComponent(window.__PROGRAM__)}`);
     const data = await res.json();
-    if(data && data.completed){ showLocked(); return; }
+    if(data && Number(data.attempts) >= maxAttempts){ showLocked(); return; }
   }catch(e){ /* fail open */ }
 
   showScreen('screen-register');
@@ -655,20 +657,41 @@ async function startExam(){
   if(!/^P\d{8}$/.test(studentPTIN)){pEl.classList.add('error');ok=false}
   if(!ok)return;
 
-  // Verificar contra la planilla si esta cuenta ya tiene un resultado registrado
-  // (para "single": cualquier intento; para "until_pass": ya aprobó — ver 4.3).
-  {
-    const startBtn=document.getElementById('btn-start');
-    const originalText=startBtn.textContent;
-    startBtn.disabled=true;startBtn.textContent=L.verifying;
-    try{
-      const res=await fetch(`${GOOGLE_SCRIPT_URL}?checkEmail=${encodeURIComponent(studentEmail)}&programNumber=${encodeURIComponent(window.__PROGRAM__)}`);
-      const data=await res.json();
-      if(data && data.completed){ startBtn.disabled=false;startBtn.textContent=originalText; showLocked(); return; }
-    }catch(e){ /* fail open */ }
-    startBtn.disabled=false;startBtn.textContent=originalText;
+  // Verificar contra la planilla cuántos intentos ya tiene esta cuenta
+  // (para "single": hasta MAX_ATTEMPTS_SINGLE; para "until_pass": ya aprobó — ver 4.3).
+  const startBtn=document.getElementById('btn-start');
+  const originalText=startBtn.textContent;
+  startBtn.disabled=true;startBtn.textContent=L.verifying;
+  let attempts=0;
+  try{
+    const res=await fetch(`${GOOGLE_SCRIPT_URL}?checkEmail=${encodeURIComponent(studentEmail)}&programNumber=${encodeURIComponent(window.__PROGRAM__)}`);
+    const data=await res.json();
+    attempts=Number(data && data.attempts)||0;
+  }catch(e){ /* fail open */ }
+  startBtn.disabled=false;startBtn.textContent=originalText;
+
+  const maxAttempts = course.esSingle ? MAX_ATTEMPTS_SINGLE : 1;
+  if(attempts>=maxAttempts){ showLocked(); return; }
+
+  // AFTR: si este es el último intento permitido, avisar antes de comenzar
+  if(course.esSingle && attempts===maxAttempts-1){
+    showLastAttemptWarning();
+    return;
   }
 
+  actuallyStartExam();
+}
+
+function showLastAttemptWarning(){
+  document.getElementById('modal-title').textContent=L.lastAttemptTitle;
+  document.getElementById('modal-body').textContent=L.lastAttemptBody;
+  document.querySelector('.modal-btns').innerHTML=
+    `<button class="btn-cancel" onclick="closeModal()">${L.modalCancel}</button>`+
+    `<button class="btn-confirm" onclick="closeModal();actuallyStartExam()">${L.lastAttemptConfirm}</button>`;
+  document.getElementById('modal').classList.add('open');
+}
+
+function actuallyStartExam(){
   document.getElementById('exam-meta-line').innerHTML=L.examMeta(studentName,studentPTIN);
   shuffledQ=shuffle(QUESTION_BANK).map(q=>{
     const indexed=q.options.map((opt,i)=>({opt,isCorrect:i===q.correct}));
