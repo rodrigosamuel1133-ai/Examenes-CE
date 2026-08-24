@@ -354,7 +354,7 @@ const TXT = {
     generatingCert: "Generando...",
     btnRetry: "Intentar de Nuevo",
     lockedTitle: "Examen Ya Completado",
-    lockedMsgSingle: "Nuestros registros muestran que esta cuenta de Thinkific ya usó los 2 intentos permitidos para este examen. No se puede volver a tomar.",
+    lockedMsgAttempts: "Nuestros registros muestran que esta cuenta de Thinkific ya usó los 2 intentos permitidos para este examen sin aprobar. No se puede volver a tomar.",
     lockedMsgPassed: "Nuestros registros muestran que esta cuenta de Thinkific ya aprobó este examen. El examen no se puede volver a tomar.",
     lastAttemptTitle: "Este es tu último intento",
     lastAttemptBody: "Este examen permite un máximo de 2 intentos. Ya usaste tu primer intento, por lo que este será tu ÚLTIMO intento permitido. Si no apruebas, no podrás volver a tomar el examen.",
@@ -417,7 +417,7 @@ const TXT = {
     generatingCert: "Generating...",
     btnRetry: "Try Again",
     lockedTitle: "Exam Already Completed",
-    lockedMsgSingle: "Our records show this Thinkific account already used the 2 attempts allowed for this exam. It cannot be retaken.",
+    lockedMsgAttempts: "Our records show this Thinkific account already used the 2 attempts allowed for this exam without passing. It cannot be retaken.",
     lockedMsgPassed: "Our records show this Thinkific account already passed this exam. The exam cannot be retaken.",
     lastAttemptTitle: "This is your last attempt",
     lastAttemptBody: "This exam allows a maximum of 2 attempts. You already used your first attempt, so this will be your LAST allowed attempt. If you don't pass, you won't be able to retake the exam.",
@@ -588,8 +588,15 @@ function resumeSession(s){
   updateProgress();
   showScreen('screen-exam');startTimer();window.scrollTo(0,0);
 }
-function showLocked(){
-  document.getElementById('locked-msg').textContent = course.esSingle ? L.lockedMsgSingle : L.lockedMsgPassed;
+function showLocked(reason){
+  // reason: 'passed' | 'attempts' | undefined (para until_pass siempre es 'passed')
+  let msg;
+  if(!course.esSingle || reason==='passed'){
+    msg = L.lockedMsgPassed;
+  } else {
+    msg = L.lockedMsgAttempts;
+  }
+  document.getElementById('locked-msg').textContent = msg;
   showScreen('screen-locked');window.scrollTo(0,0);
   const td=document.getElementById('timer-display');td.style.display='none';td.className='';
 }
@@ -629,16 +636,24 @@ window.addEventListener('DOMContentLoaded', async ()=>{
     if(s && !s.submitted){ resumeSession(s); return; }
   }
 
-  // Verificar contra la planilla cuántos intentos ya tiene esta cuenta.
-  // Para "single" (AFTR): permitido hasta MAX_ATTEMPTS_SINGLE intentos (pase o no,
-  // cada intento se guarda en Respuestas — ver 4.3 de ARQUITECTURA.md).
+  // Verificar contra la planilla si esta cuenta ya aprobó, o si ya agotó los
+  // intentos permitidos.
+  // Para "single" (AFTR): se bloquea si (a) ya aprobó en cualquier intento
+  // anterior — no importa si le queda un intento disponible, apenas aprueba
+  // se acabó — o (b) ya usó los MAX_ATTEMPTS_SINGLE intentos sin aprobar
+  // ninguno. Los intentos reprobados SÍ se guardan en Respuestas (con status
+  // FAILED y horas CE vacías) para que este conteo funcione, pero no se
+  // envían al IRS (se filtran por status=PASSED antes de exportar).
   // Para "until_pass": solo se guarda un resultado cuando aprueba, así que
-  // cualquier registro existente (attempts >= 1) significa que ya aprobó.
+  // "passed" aquí siempre será true si existe algún registro.
   const maxAttempts = course.esSingle ? MAX_ATTEMPTS_SINGLE : 1;
   try{
     const res = await fetch(`${GOOGLE_SCRIPT_URL}?checkEmail=${encodeURIComponent(studentEmail)}&programNumber=${encodeURIComponent(window.__PROGRAM__)}`);
     const data = await res.json();
-    if(data && Number(data.attempts) >= maxAttempts){ showLocked(); return; }
+    if(data && (data.passed || Number(data.attempts) >= maxAttempts)){
+      showLocked(data.passed ? 'passed' : 'attempts');
+      return;
+    }
   }catch(e){ /* fail open */ }
 
   showScreen('screen-register');
@@ -657,23 +672,29 @@ async function startExam(){
   if(!/^P\d{8}$/.test(studentPTIN)){pEl.classList.add('error');ok=false}
   if(!ok)return;
 
-  // Verificar contra la planilla cuántos intentos ya tiene esta cuenta
-  // (para "single": hasta MAX_ATTEMPTS_SINGLE; para "until_pass": ya aprobó — ver 4.3).
+  // Verificar contra la planilla si esta cuenta ya aprobó, o si ya agotó los
+  // intentos permitidos (para "single": hasta MAX_ATTEMPTS_SINGLE sin aprobar;
+  // para "until_pass": ya aprobó — ver 4.3 de ARQUITECTURA.md).
   const startBtn=document.getElementById('btn-start');
   const originalText=startBtn.textContent;
   startBtn.disabled=true;startBtn.textContent=L.verifying;
-  let attempts=0;
+  let attempts=0,alreadyPassed=false;
   try{
     const res=await fetch(`${GOOGLE_SCRIPT_URL}?checkEmail=${encodeURIComponent(studentEmail)}&programNumber=${encodeURIComponent(window.__PROGRAM__)}`);
     const data=await res.json();
     attempts=Number(data && data.attempts)||0;
+    alreadyPassed=!!(data && data.passed);
   }catch(e){ /* fail open */ }
   startBtn.disabled=false;startBtn.textContent=originalText;
 
   const maxAttempts = course.esSingle ? MAX_ATTEMPTS_SINGLE : 1;
-  if(attempts>=maxAttempts){ showLocked(); return; }
+  if(alreadyPassed || attempts>=maxAttempts){
+    showLocked(alreadyPassed ? 'passed' : 'attempts');
+    return;
+  }
 
-  // AFTR: si este es el último intento permitido, avisar antes de comenzar
+  // AFTR: si este es el último intento permitido (ya reprobó una vez y no ha
+  // aprobado), avisar antes de comenzar
   if(course.esSingle && attempts===maxAttempts-1){
     showLastAttemptWarning();
     return;
