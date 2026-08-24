@@ -230,7 +230,7 @@
   </div>
   <div class="saving-msg" id="saving-msg"></div>
   <button class="btn-certificate" id="cert-btn" style="display:none" onclick="generateCertificate()"></button>
-  <button class="btn-retry" id="retry-btn" style="display:none" onclick="location.reload()"></button>
+  <button class="btn-retry" id="retry-btn" style="display:none" onclick="restartExam()"></button>
 </div>
 
 <!-- Hidden certificate render area -->
@@ -666,6 +666,23 @@ async function startExam(){
   answers={};examSubmitted=false;
   examEndTime=Date.now()+course.tiempoMinutos*60*1000;
   localStorage.setItem(currentKey(),studentEmail);saveSession();
+  renderQuestions();showScreen('screen-exam');startTimer();window.scrollTo(0,0);
+}
+
+function restartExam(){
+  // Reintento tras reprobar (until_pass): reinicia el examen en memoria,
+  // SIN recargar la página. Recargar (location.reload) dispara de nuevo
+  // la verificación de document.referrer, que en muchos navegadores llega
+  // vacío en un reload propio y bloquea el acceso ("Acceso no autorizado").
+  shuffledQ=shuffle(QUESTION_BANK).map(q=>{
+    const indexed=q.options.map((opt,i)=>({opt,isCorrect:i===q.correct}));
+    const sh=shuffle(indexed);
+    return{q:q.q,shuffledOptions:sh.map(x=>x.opt),correctIdx:sh.findIndex(x=>x.isCorrect)};
+  });
+  answers={};examSubmitted=false;
+  examEndTime=Date.now()+course.tiempoMinutos*60*1000;
+  localStorage.setItem(currentKey(),studentEmail);saveSession();
+  document.getElementById('exam-meta-line').innerHTML=L.examMeta(studentName,studentPTIN);
   renderQuestions();showScreen('screen-exam');startTimer();window.scrollTo(0,0);
 }
 
