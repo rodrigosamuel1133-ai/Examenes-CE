@@ -874,8 +874,8 @@ async function generateCertificate(){
   // El certificado SIEMPRE va en inglés, sin importar el idioma del curso/interfaz.
   const CL = TXT.en;
   document.getElementById('cert-format').textContent=CL.certFormat;
-  document.getElementById('cert-validfor').textContent=nowYear;
-  document.getElementById('cert-lang').textContent=CL.certLang;
+  document.getElementById('cert-validfor').textContent="Filing Season 2027";
+  document.getElementById('cert-lang').textContent=course.idioma==='en' ? 'EN' : 'ES';
   document.getElementById('cert-instructor-name').textContent=INSTRUCTOR_INFO.name;
   document.getElementById('cert-instructor-role').textContent=INSTRUCTOR_INFO.role_en;
   document.getElementById('cert-instructor-title').textContent=INSTRUCTOR_INFO.title_en;
