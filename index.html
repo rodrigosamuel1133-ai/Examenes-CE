@@ -354,7 +354,8 @@ const TXT = {
     generatingCert: "Generando...",
     btnRetry: "Intentar de Nuevo",
     lockedTitle: "Examen Ya Completado",
-    lockedMsg: "Nuestros registros muestran que esta cuenta de Thinkific ya completó este examen. Solo se permite un intento por cuenta, por lo que el examen no se puede volver a tomar.",
+    lockedMsgSingle: "Nuestros registros muestran que esta cuenta de Thinkific ya completó este examen. Solo se permite un intento por cuenta, por lo que el examen no se puede volver a tomar.",
+    lockedMsgPassed: "Nuestros registros muestran que esta cuenta de Thinkific ya aprobó este examen. El examen no se puede volver a tomar.",
     certCertifyThat: "THIS IS TO CERTIFY THAT",
     certTitleText: "Certificate of Completion",
     certAwardedTo: "HAS BEEN AWARDED TO",
@@ -413,7 +414,8 @@ const TXT = {
     generatingCert: "Generating...",
     btnRetry: "Try Again",
     lockedTitle: "Exam Already Completed",
-    lockedMsg: "Our records show this Thinkific account already completed this exam. Only one attempt is allowed per account, so the exam cannot be retaken.",
+    lockedMsgSingle: "Our records show this Thinkific account already completed this exam. Only one attempt is allowed per account, so the exam cannot be retaken.",
+    lockedMsgPassed: "Our records show this Thinkific account already passed this exam. The exam cannot be retaken.",
     certCertifyThat: "THIS IS TO CERTIFY THAT",
     certTitleText: "Certificate of Completion",
     certAwardedTo: "HAS BEEN AWARDED TO",
@@ -527,23 +529,24 @@ function applyStaticTexts(){
   document.getElementById('cert-btn').textContent=L.btnCertificate;
   document.getElementById('retry-btn').textContent=L.btnRetry;
   document.getElementById('locked-title').textContent=L.lockedTitle;
-  document.getElementById('locked-msg').textContent=L.lockedMsg;
   document.getElementById('modal-cancel-btn').textContent=L.modalCancel;
   document.getElementById('error-title').textContent=L.errorTitle;
   document.documentElement.lang = course.idioma;
-  document.getElementById('cert-certify-that').textContent=L.certCertifyThat;
-  document.getElementById('cert-title-text').textContent=L.certTitleText;
-  document.getElementById('cert-awarded-to').textContent=L.certAwardedTo;
-  document.getElementById('cert-participant-caption').textContent=L.certCaption;
-  document.getElementById('cert-completion-sentence').textContent=L.certCompletion;
-  document.getElementById('cert-th-course').textContent=L.certThCourse;
-  document.getElementById('cert-th-program').textContent=L.certThProgram;
-  document.getElementById('cert-th-hours').textContent=L.certThHours;
-  document.getElementById('cert-th-format').textContent=L.certThFormat;
-  document.getElementById('cert-th-validfor').textContent=L.certThValidFor;
-  document.getElementById('cert-th-lang').textContent=L.certThLang;
-  document.getElementById('cert-lbl-date').textContent=L.certDateLbl;
-  document.getElementById('cert-lbl-validthrough').textContent=L.certValidThroughLbl;
+  // El certificado SIEMPRE va en inglés, sin importar el idioma del curso/interfaz.
+  const CL = TXT.en;
+  document.getElementById('cert-certify-that').textContent=CL.certCertifyThat;
+  document.getElementById('cert-title-text').textContent=CL.certTitleText;
+  document.getElementById('cert-awarded-to').textContent=CL.certAwardedTo;
+  document.getElementById('cert-participant-caption').textContent=CL.certCaption;
+  document.getElementById('cert-completion-sentence').textContent=CL.certCompletion;
+  document.getElementById('cert-th-course').textContent=CL.certThCourse;
+  document.getElementById('cert-th-program').textContent=CL.certThProgram;
+  document.getElementById('cert-th-hours').textContent=CL.certThHours;
+  document.getElementById('cert-th-format').textContent=CL.certThFormat;
+  document.getElementById('cert-th-validfor').textContent=CL.certThValidFor;
+  document.getElementById('cert-th-lang').textContent=CL.certThLang;
+  document.getElementById('cert-lbl-date').textContent=CL.certDateLbl;
+  document.getElementById('cert-lbl-validthrough').textContent=CL.certValidThroughLbl;
 }
 
 // ══════════════════════════════════════════════════════
@@ -579,6 +582,7 @@ function resumeSession(s){
   showScreen('screen-exam');startTimer();window.scrollTo(0,0);
 }
 function showLocked(){
+  document.getElementById('locked-msg').textContent = course.esSingle ? L.lockedMsgSingle : L.lockedMsgPassed;
   showScreen('screen-locked');window.scrollTo(0,0);
   const td=document.getElementById('timer-display');td.style.display='none';td.className='';
 }
@@ -618,16 +622,22 @@ window.addEventListener('DOMContentLoaded', async ()=>{
     if(s && !s.submitted){ resumeSession(s); return; }
   }
 
-  // AFTR (single): verificar de una vez si esta cuenta ya presentó
+  // AFTR (single): un intento ya usado (apruebe o repruebe) bloquea localmente
   if(course.esSingle){
     const existingLocal = loadSession(studentEmail);
     if(existingLocal && existingLocal.submitted){ showLocked(); return; }
-    try{
-      const res = await fetch(`${GOOGLE_SCRIPT_URL}?checkEmail=${encodeURIComponent(studentEmail)}&programNumber=${encodeURIComponent(window.__PROGRAM__)}`);
-      const data = await res.json();
-      if(data && data.completed){ showLocked(); return; }
-    }catch(e){ /* fail open */ }
   }
+
+  // Verificar contra la planilla si esta cuenta ya tiene un resultado registrado.
+  // Aplica a TODOS los cursos: para "single" cualquier intento (pase o no) se
+  // guarda en Respuestas; para "until_pass" solo se guarda cuando aprueba
+  // (ver 4.3 de ARQUITECTURA.md), así que "completed" aquí siempre significa
+  // que el alumno ya aprobó y no debe poder tomar el examen de nuevo.
+  try{
+    const res = await fetch(`${GOOGLE_SCRIPT_URL}?checkEmail=${encodeURIComponent(studentEmail)}&programNumber=${encodeURIComponent(window.__PROGRAM__)}`);
+    const data = await res.json();
+    if(data && data.completed){ showLocked(); return; }
+  }catch(e){ /* fail open */ }
 
   showScreen('screen-register');
 });
@@ -645,7 +655,9 @@ async function startExam(){
   if(!/^P\d{8}$/.test(studentPTIN)){pEl.classList.add('error');ok=false}
   if(!ok)return;
 
-  if(course.esSingle){
+  // Verificar contra la planilla si esta cuenta ya tiene un resultado registrado
+  // (para "single": cualquier intento; para "until_pass": ya aprobó — ver 4.3).
+  {
     const startBtn=document.getElementById('btn-start');
     const originalText=startBtn.textContent;
     startBtn.disabled=true;startBtn.textContent=L.verifying;
@@ -815,12 +827,14 @@ async function generateCertificate(){
   document.getElementById('cert-course').textContent=course.nombre_curso||course.curso;
   document.getElementById('cert-program-number').textContent=window.__PROGRAM__||"—";
   document.getElementById('cert-hours').textContent=course.horasCE||"—";
-  document.getElementById('cert-format').textContent=L.certFormat;
+  // El certificado SIEMPRE va en inglés, sin importar el idioma del curso/interfaz.
+  const CL = TXT.en;
+  document.getElementById('cert-format').textContent=CL.certFormat;
   document.getElementById('cert-validfor').textContent=nowYear;
-  document.getElementById('cert-lang').textContent=L.certLang;
+  document.getElementById('cert-lang').textContent=CL.certLang;
   document.getElementById('cert-instructor-name').textContent=INSTRUCTOR_INFO.name;
-  document.getElementById('cert-instructor-role').textContent=course.idioma==='en'?INSTRUCTOR_INFO.role_en:INSTRUCTOR_INFO.role_es;
-  document.getElementById('cert-instructor-title').textContent=course.idioma==='en'?INSTRUCTOR_INFO.title_en:INSTRUCTOR_INFO.title_es;
+  document.getElementById('cert-instructor-role').textContent=INSTRUCTOR_INFO.role_en;
+  document.getElementById('cert-instructor-title').textContent=INSTRUCTOR_INFO.title_en;
   const now=new Date();
   const dd=String(now.getDate()).padStart(2,'0'),mm=String(now.getMonth()+1).padStart(2,'0'),yyyy=now.getFullYear();
   document.getElementById('cert-date').textContent=`${mm}/${dd}/${yyyy}`;
