@@ -489,9 +489,25 @@ function formatPTIN(el){
 // ══════════════════════════════════════════════════════
 //  CARGA DE CONFIG Y PREGUNTAS DESDE SHEETS
 // ══════════════════════════════════════════════════════
+// Reintenta un fetch+json hasta 'retries' veces adicionales si falla por
+// problemas de red intermitentes (el servidor ya confirmó que responde
+// rápido y sin errores en Apps Script; las fallas ocasionales ocurren en el
+// tramo navegador-red, no en el backend).
+async function fetchJsonWithRetry(url, retries=2, delayMs=800){
+  let lastErr;
+  for(let attempt=0; attempt<=retries; attempt++){
+    try{
+      const res = await fetch(url);
+      return await res.json();
+    }catch(e){
+      lastErr = e;
+      if(attempt<retries) await new Promise(r=>setTimeout(r,delayMs));
+    }
+  }
+  throw lastErr;
+}
 async function loadCourseConfig(curso){
-  const res=await fetch(`${GOOGLE_SCRIPT_URL}?getConfig=${encodeURIComponent(curso)}`);
-  const cfg=await res.json();
+  const cfg=await fetchJsonWithRetry(`${GOOGLE_SCRIPT_URL}?getConfig=${encodeURIComponent(curso)}`);
   if(cfg.error) throw new Error('not_found');
   const esSingle = String(cfg.politica_intento).trim()==='single';
   const numPreguntas = esSingle ? Number(cfg.num_preguntas) : Number(cfg.horas_ce)*5;
@@ -506,8 +522,7 @@ async function loadCourseConfig(curso){
   };
 }
 async function loadCourseQuestions(curso){
-  const res=await fetch(`${GOOGLE_SCRIPT_URL}?getQuestions=${encodeURIComponent(curso)}`);
-  const rows=await res.json();
+  const rows=await fetchJsonWithRetry(`${GOOGLE_SCRIPT_URL}?getQuestions=${encodeURIComponent(curso)}`);
   return rows.map(r=>{
     const options=[r.opcion_a,r.opcion_b,r.opcion_c,r.opcion_d].filter(o=>o!==''&&o!=null);
     const correctLetter=String(r.correcta).trim().toLowerCase();
