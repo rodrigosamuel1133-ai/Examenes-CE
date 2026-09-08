@@ -356,7 +356,10 @@ const TXT = {
     lockedTitle: "Examen Ya Completado",
     lockedMsgAttempts: (maxAttempts)=>`Nuestros registros muestran que esta cuenta de Thinkific ya usó los ${maxAttempts} intentos permitidos para este examen sin aprobar. No se puede volver a tomar.`,
     lockedMsgPassed: "Ya aprobaste este examen. Tus horas de educación continua serán reportadas al IRS. Si crees que hay algún equivoco, comunícate con el equipo de JoseTaxes Academy.",
-    lastAttemptTitle: "Este es tu último intento",
+    lastAttemptTitle: (num,max)=>`Intento ${num} de ${max} — este es tu ÚLTIMO intento`,
+    attemptInfoTitle: (num,max)=>`Intento ${num} de ${max}`,
+    attemptInfoBody: (num,max)=>`Estás por comenzar el intento ${num} de ${max} permitidos para este examen. Si no apruebas, podrás volver a intentarlo hasta agotar los ${max} intentos.`,
+    attemptInfoConfirm: "Entendido, comenzar",
     lastAttemptBody: (maxAttempts)=>`Este examen permite un máximo de ${maxAttempts} intentos. Ya usaste todos los intentos anteriores sin aprobar, por lo que este será tu ÚLTIMO intento permitido. Si no apruebas, no podrás volver a tomar el examen.`,
     lastAttemptConfirm: "Entendido, comenzar",
     certCertifyThat: "THIS IS TO CERTIFY THAT",
@@ -419,7 +422,10 @@ const TXT = {
     lockedTitle: "Exam Already Completed",
     lockedMsgAttempts: (maxAttempts)=>`Our records show this Thinkific account already used the ${maxAttempts} attempts allowed for this exam without passing. It cannot be retaken.`,
     lockedMsgPassed: "You already passed this exam. Your continuing education hours will be reported to the IRS. If you believe there is a mistake, please contact the JoseTaxes Academy team.",
-    lastAttemptTitle: "This is your last attempt",
+    lastAttemptTitle: (num,max)=>`Attempt ${num} of ${max} — this is your LAST attempt`,
+    attemptInfoTitle: (num,max)=>`Attempt ${num} of ${max}`,
+    attemptInfoBody: (num,max)=>`You are about to start attempt ${num} of ${max} allowed for this exam. If you don't pass, you can try again until you use up all ${max} attempts.`,
+    attemptInfoConfirm: "Understood, start",
     lastAttemptBody: (maxAttempts)=>`This exam allows a maximum of ${maxAttempts} attempts. You already used all your previous attempts without passing, so this will be your LAST allowed attempt. If you don't pass, you won't be able to retake the exam.`,
     lastAttemptConfirm: "Understood, start",
     certCertifyThat: "THIS IS TO CERTIFY THAT",
@@ -714,19 +720,35 @@ async function startExam(){
     return;
   }
 
-  // AFTR: si este es el último intento permitido (ya reprobó una vez y no ha
-  // aprobado), avisar antes de comenzar
-  if(course.esSingle && attempts===maxAttempts-1){
-    showLastAttemptWarning();
+  // AFTR (política "single"): siempre se informa al alumno qué número de
+  // intento está por comenzar. Si es el último intento disponible, se usa
+  // el aviso reforzado (showLastAttemptWarning); en caso contrario, se usa
+  // el aviso informativo normal (showAttemptInfo).
+  if(course.esSingle){
+    const attemptNumber = attempts+1;
+    if(attemptNumber===maxAttempts){
+      showLastAttemptWarning(attemptNumber, maxAttempts);
+    }else{
+      showAttemptInfo(attemptNumber, maxAttempts);
+    }
     return;
   }
 
   actuallyStartExam();
 }
 
-function showLastAttemptWarning(){
-  document.getElementById('modal-title').textContent=L.lastAttemptTitle;
-  document.getElementById('modal-body').textContent=L.lastAttemptBody(MAX_ATTEMPTS_SINGLE);
+function showAttemptInfo(attemptNumber, maxAttempts){
+  document.getElementById('modal-title').textContent=L.attemptInfoTitle(attemptNumber, maxAttempts);
+  document.getElementById('modal-body').textContent=L.attemptInfoBody(attemptNumber, maxAttempts);
+  document.querySelector('.modal-btns').innerHTML=
+    `<button class="btn-cancel" onclick="closeModal()">${L.modalCancel}</button>`+
+    `<button class="btn-confirm" onclick="closeModal();actuallyStartExam()">${L.attemptInfoConfirm}</button>`;
+  document.getElementById('modal').classList.add('open');
+}
+
+function showLastAttemptWarning(attemptNumber, maxAttempts){
+  document.getElementById('modal-title').textContent=L.lastAttemptTitle(attemptNumber, maxAttempts);
+  document.getElementById('modal-body').textContent=L.lastAttemptBody(maxAttempts);
   document.querySelector('.modal-btns').innerHTML=
     `<button class="btn-cancel" onclick="closeModal()">${L.modalCancel}</button>`+
     `<button class="btn-confirm" onclick="closeModal();actuallyStartExam()">${L.lastAttemptConfirm}</button>`;
