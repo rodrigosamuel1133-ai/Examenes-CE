@@ -506,8 +506,29 @@ async function loadCourseQuestions(curso){
     const options=[r.opcion_a,r.opcion_b,r.opcion_c,r.opcion_d].filter(o=>o!==''&&o!=null);
     const correctLetter=String(r.correcta).trim().toLowerCase();
     const correct={a:0,b:1,c:2,d:3}[correctLetter];
-    return {q:r.pregunta,options,correct};
+    const orden=(r.orden!==undefined&&r.orden!==null&&r.orden!=='')?String(r.orden):null;
+    return {q:r.pregunta,options,correct,orden};
   });
+}
+
+// Agrupa QUESTION_BANK por columna "orden" (parejas de preguntas equivalentes)
+// y elige una al azar de cada grupo. Si una pregunta no tiene "orden" (o es
+// un valor único, sin pareja), queda en un grupo de una sola fila y siempre
+// se incluye. Así, cursos sin parejas se comportan exactamente igual que
+// antes (se usa el banco completo, solo se baraja el orden).
+function pickOneFromEachGroup(bank){
+  const groups=new Map();
+  let sinOrden=0;
+  bank.forEach(q=>{
+    const key=(q.orden!==null)?('o:'+q.orden):('u:'+(sinOrden++));
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(q);
+  });
+  const picked=[];
+  groups.forEach(arr=>{
+    picked.push(arr[Math.floor(Math.random()*arr.length)]);
+  });
+  return picked;
 }
 
 function applyStaticTexts(){
@@ -714,7 +735,7 @@ function showLastAttemptWarning(){
 
 function actuallyStartExam(){
   document.getElementById('exam-meta-line').innerHTML=L.examMeta(studentName,studentPTIN);
-  shuffledQ=shuffle(QUESTION_BANK).map(q=>{
+  shuffledQ=shuffle(pickOneFromEachGroup(QUESTION_BANK)).map(q=>{
     const indexed=q.options.map((opt,i)=>({opt,isCorrect:i===q.correct}));
     const sh=shuffle(indexed);
     return{q:q.q,shuffledOptions:sh.map(x=>x.opt),correctIdx:sh.findIndex(x=>x.isCorrect)};
@@ -730,7 +751,7 @@ function restartExam(){
   // SIN recargar la página. Recargar (location.reload) dispara de nuevo
   // la verificación de document.referrer, que en muchos navegadores llega
   // vacío en un reload propio y bloquea el acceso ("Acceso no autorizado").
-  shuffledQ=shuffle(QUESTION_BANK).map(q=>{
+  shuffledQ=shuffle(pickOneFromEachGroup(QUESTION_BANK)).map(q=>{
     const indexed=q.options.map((opt,i)=>({opt,isCorrect:i===q.correct}));
     const sh=shuffle(indexed);
     return{q:q.q,shuffledOptions:sh.map(x=>x.opt),correctIdx:sh.findIndex(x=>x.isCorrect)};
