@@ -462,6 +462,16 @@ const INSTRUCTOR_INFO = {
 
 let course = null;         // config del curso cargada de Sheets
 let L = TXT.es;             // diccionario de textos activo
+
+// Idioma provisional hasta leer la columna idioma de Config
+let EARLY_LANG = /_EN$/i.test(window.__CURSO__ || '') ? 'en' : 'es';
+try { if (new URL(document.referrer).hostname === 'jttaxproacademy.thinkific.com') EARLY_LANG = 'en'; } catch(e) {}
+L = TXT[EARLY_LANG];
+(function(){
+  document.documentElement.lang = EARLY_LANG;
+  const msg = document.getElementById('loading-msg'); if (msg) msg.textContent = L.loading;
+  const title = document.getElementById('error-title'); if (title) title.textContent = L.errorTitle;
+})();
 let QUESTION_BANK = [];
 let shuffledQ = [];
 let answers = {};
@@ -660,7 +670,7 @@ window.addEventListener('DOMContentLoaded', async ()=>{
     course.curso = curso;
     L = TXT[course.idioma];
   }catch(e){
-    L = TXT.es;
+    L = TXT[EARLY_LANG];
     document.getElementById('error-msg').textContent =
       (e.message==='not_found') ? L.errorCourseNotFound : L.errorGeneric;
     showScreen('screen-error');
