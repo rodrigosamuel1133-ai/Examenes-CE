@@ -129,20 +129,24 @@
 <script>
 (function(){
   // ── Access protection ──────────────────────────────────────
-  var ALLOWED_HOST = 'josetaxesacademy.com';
+  var ALLOWED_HOSTS = ['josetaxesacademy.com', 'jttaxproacademy.thinkific.com'];
 
   function blockAccess(msg){
     document.documentElement.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:center;' +
       'min-height:100vh;font-family:Inter,sans-serif;background:#F5F7FA;' +
       'color:#082D57;text-align:center;padding:20px;">' +
-      '<div><h1 style="font-size:22px;margin-bottom:10px;">'+(msg&&msg.title||'Acceso no autorizado')+'</h1>' +
-      '<p style="font-size:14px;color:#3D4F61;">'+(msg&&msg.body||'Este examen solo puede accederse desde el curso en JoseTaxes Academy.')+'</p></div></div>';
+      '<div><h1 style="font-size:22px;margin-bottom:10px;">'+(msg&&msg.title||'Acceso no autorizado / Unauthorized access')+'</h1>' +
+      '<p style="font-size:14px;color:#3D4F61;">'+(msg&&msg.body||'Este examen solo puede accederse desde el curso en la academia.<br>This exam can only be accessed from the course in the academy.')+'</p></div></div>';
   }
 
   var inIframe;
   try { inIframe = window.self !== window.top; } catch(e) { inIframe = true; }
-  var referrerOk = document.referrer && document.referrer.indexOf(ALLOWED_HOST) !== -1;
+  var refHost = '';
+  try { refHost = new URL(document.referrer).hostname; } catch(e) {}
+  var referrerOk = ALLOWED_HOSTS.some(function(h){
+    return refHost === h || refHost.endsWith('.' + h);
+  });
 
   var qs = new URLSearchParams(window.location.search);
   var thinkificEmail = (qs.get('email')||'').trim();
@@ -154,7 +158,7 @@
     return;
   }
   if(!CURSO){
-    blockAccess({title:'Curso no especificado', body:'Falta el parámetro "curso" en la URL de este examen.'});
+    blockAccess({title:'Curso no especificado / Course not specified', body:'Falta el parámetro "curso" en la URL de este examen.<br>The "curso" parameter is missing from this exam URL.'});
     window.__BLOCKED__ = true;
     return;
   }
@@ -277,10 +281,9 @@
 </div>
 
 <div id="screen-locked" class="screen">
-  <div class="card" style="text-align:center">
+  <div class="card">
     <div class="card-title" id="locked-title"></div>
     <div class="card-sub" id="locked-msg" style="margin-bottom:0"></div>
-    <button class="btn-certificate" id="locked-cert-btn" style="display:none" onclick="generateCertificate(this)"></button>
   </div>
 </div>
 
@@ -357,7 +360,6 @@ const TXT = {
     lockedTitle: "Examen Ya Completado",
     lockedMsgAttempts: (maxAttempts)=>`Nuestros registros muestran que esta cuenta de Thinkific ya usó los ${maxAttempts} intentos permitidos para este examen sin aprobar. No se puede volver a tomar.`,
     lockedMsgPassed: "Ya aprobaste este examen. Tus horas de educación continua serán reportadas al IRS. Si crees que hay algún equivoco, comunícate con el equipo de JoseTaxes Academy.",
-    lockedMsgPassedCert: "Ya aprobaste este examen. Tus horas de educación continua serán reportadas al IRS. Puedes volver a descargar tu certificado aquí abajo. Si crees que hay algún equivoco, comunícate con el equipo de JoseTaxes Academy.",
     lastAttemptTitle: (num,max)=>`Intento ${num} de ${max} — este es tu ÚLTIMO intento`,
     attemptInfoTitle: (num,max)=>`Intento ${num} de ${max}`,
     attemptInfoBody: (num,max)=>`Estás por comenzar el intento ${num} de ${max} permitidos para este examen. Si no apruebas, podrás volver a intentarlo hasta agotar los ${max} intentos.`,
@@ -424,7 +426,6 @@ const TXT = {
     lockedTitle: "Exam Already Completed",
     lockedMsgAttempts: (maxAttempts)=>`Our records show this Thinkific account already used the ${maxAttempts} attempts allowed for this exam without passing. It cannot be retaken.`,
     lockedMsgPassed: "You already passed this exam. Your continuing education hours will be reported to the IRS. If you believe there is a mistake, please contact the JoseTaxes Academy team.",
-    lockedMsgPassedCert: "You already passed this exam. Your continuing education hours will be reported to the IRS. You can download your certificate again below. If you believe there is a mistake, please contact the JoseTaxes Academy team.",
     lastAttemptTitle: (num,max)=>`Attempt ${num} of ${max} — this is your LAST attempt`,
     attemptInfoTitle: (num,max)=>`Attempt ${num} of ${max}`,
     attemptInfoBody: (num,max)=>`You are about to start attempt ${num} of ${max} allowed for this exam. If you don't pass, you can try again until you use up all ${max} attempts.`,
@@ -466,7 +467,6 @@ let shuffledQ = [];
 let answers = {};
 let studentName="",studentFirstName="",studentLastName="",studentPTIN="",studentEmail="";
 let examEndTime=null,secondsLeft=0,timerInt=null,examSubmitted=false;
-let certCompletionDate=null; // "MM/DD/YYYY" de la aprobación original (solo para re-descarga desde la pantalla bloqueada)
 
 function showScreen(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -580,7 +580,6 @@ function applyStaticTexts(){
   document.getElementById('lbl-res-status').textContent=L.lblResStatus;
   document.getElementById('result-score-label').textContent=L.resultScoreLabel;
   document.getElementById('cert-btn').textContent=L.btnCertificate;
-  document.getElementById('locked-cert-btn').textContent=L.btnCertificate;
   document.getElementById('retry-btn').textContent=L.btnRetry;
   document.getElementById('locked-title').textContent=L.lockedTitle;
   document.getElementById('modal-cancel-btn').textContent=L.modalCancel;
@@ -635,25 +634,11 @@ function resumeSession(s){
   updateProgress();
   showScreen('screen-exam');startTimer();window.scrollTo(0,0);
 }
-function showLocked(reason, data){
+function showLocked(reason){
   // reason: 'passed' | 'attempts' | undefined (para until_pass siempre es 'passed')
-  // data: respuesta de checkEmail. Si ya aprobó, trae firstName, lastName y
-  // completionDate del registro PASSED → se muestra el botón de certificado.
-  const certBtn=document.getElementById('locked-cert-btn');
-  certBtn.style.display='none';
   let msg;
   if(!course.esSingle || reason==='passed'){
     msg = L.lockedMsgPassed;
-    if(data && data.passed && data.firstName){
-      // Se usa el nombre de la planilla (el del intento aprobado), no lo que
-      // haya escrito ahora en el formulario.
-      studentFirstName=data.firstName;
-      studentLastName=data.lastName||'';
-      studentName=(studentFirstName+' '+studentLastName).trim();
-      certCompletionDate=data.completionDate||null;
-      msg = L.lockedMsgPassedCert;
-      certBtn.style.display='inline-block';
-    }
   } else {
     msg = L.lockedMsgAttempts(MAX_ATTEMPTS_SINGLE);
   }
@@ -712,7 +697,7 @@ window.addEventListener('DOMContentLoaded', async ()=>{
     const res = await fetch(`${GOOGLE_SCRIPT_URL}?checkEmail=${encodeURIComponent(studentEmail)}&programNumber=${encodeURIComponent(window.__PROGRAM__)}`);
     const data = await res.json();
     if(data && (data.passed || Number(data.attempts) >= maxAttempts)){
-      showLocked(data.passed ? 'passed' : 'attempts', data);
+      showLocked(data.passed ? 'passed' : 'attempts');
       return;
     }
   }catch(e){ /* fail open */ }
@@ -739,11 +724,10 @@ async function startExam(){
   const startBtn=document.getElementById('btn-start');
   const originalText=startBtn.textContent;
   startBtn.disabled=true;startBtn.textContent=L.verifying;
-  let attempts=0,alreadyPassed=false,checkData=null;
+  let attempts=0,alreadyPassed=false;
   try{
     const res=await fetch(`${GOOGLE_SCRIPT_URL}?checkEmail=${encodeURIComponent(studentEmail)}&programNumber=${encodeURIComponent(window.__PROGRAM__)}`);
     const data=await res.json();
-    checkData=data;
     attempts=Number(data && data.attempts)||0;
     alreadyPassed=!!(data && data.passed);
   }catch(e){ /* fail open */ }
@@ -751,7 +735,7 @@ async function startExam(){
 
   const maxAttempts = course.esSingle ? MAX_ATTEMPTS_SINGLE : 1;
   if(alreadyPassed || attempts>=maxAttempts){
-    showLocked(alreadyPassed ? 'passed' : 'attempts', checkData);
+    showLocked(alreadyPassed ? 'passed' : 'attempts');
     return;
   }
 
@@ -951,8 +935,8 @@ const SIGNATURE_BASE64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAisAAAHC
 function certRandomId(slug){
   return (slug+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7)).toUpperCase();
 }
-async function generateCertificate(btnEl){
-  const btn=btnEl||document.getElementById('cert-btn');
+async function generateCertificate(){
+  const btn=document.getElementById('cert-btn');
   const originalText=btn.textContent;
   btn.disabled=true;btn.textContent=L.generatingCert;
 
@@ -971,15 +955,8 @@ async function generateCertificate(btnEl){
   document.getElementById('cert-instructor-name').textContent=INSTRUCTOR_INFO.name;
   document.getElementById('cert-instructor-role').textContent=INSTRUCTOR_INFO.role_en;
   document.getElementById('cert-instructor-title').textContent=INSTRUCTOR_INFO.title_en;
-  // Re-descarga: fecha original de aprobación (viene de la planilla).
-  // Recién aprobado: fecha de hoy.
-  let mm,dd,yyyy;
-  if(certCompletionDate && /^\d{2}\/\d{2}\/\d{4}$/.test(certCompletionDate)){
-    [mm,dd,yyyy]=certCompletionDate.split('/');
-  }else{
-    const now=new Date();
-    dd=String(now.getDate()).padStart(2,'0');mm=String(now.getMonth()+1).padStart(2,'0');yyyy=now.getFullYear();
-  }
+  const now=new Date();
+  const dd=String(now.getDate()).padStart(2,'0'),mm=String(now.getMonth()+1).padStart(2,'0'),yyyy=now.getFullYear();
   document.getElementById('cert-date').textContent=`${mm}/${dd}/${yyyy}`;
   document.getElementById('cert-validthrough').textContent=`12/31/${yyyy}`;
   document.getElementById('cert-id').textContent="Certificate ID: "+certId;
@@ -999,7 +976,7 @@ async function generateCertificate(btnEl){
   const pdf=new jsPDF({orientation:'landscape',unit:'pt',format:'letter'});
   const pageWidth=pdf.internal.pageSize.getWidth(),pageHeight=pdf.internal.pageSize.getHeight();
   pdf.addImage(imgData,'PNG',0,0,pageWidth,pageHeight);
-  pdf.save(`Certificado_${course.curso}_${studentPTIN || studentName.replace(/\s+/g,'_')}.pdf`);
+  pdf.save(`Certificado_${course.curso}_${studentPTIN}.pdf`);
 
   btn.disabled=false;btn.textContent=originalText;
 }
